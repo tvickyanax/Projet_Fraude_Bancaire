@@ -1,0 +1,4 @@
+outputs/models/*.pkl 
+outputs/models/*.h5 
+cache/*.parquet 
+__pycache__/ 

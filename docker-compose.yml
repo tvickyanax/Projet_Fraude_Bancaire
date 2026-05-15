@@ -1,0 +1,44 @@
+version: '3.8'
+
+services:
+  fraud-api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    container_name: fraud-detection-api
+    ports:
+      - "8000:8000"
+    environment:
+      - MODEL_PATH=/app/outputs/models/xgboost.pkl
+      - SCALER_PATH=/app/outputs/models/scaler.pkl
+      - LOG_LEVEL=INFO
+    volumes:
+      - ./outputs/logs:/app/outputs/logs
+      - ./outputs/models:/app/outputs/models
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - fraud-network
+
+  monitoring:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    container_name: fraud-monitoring
+    command: python scripts/monitor.py
+    environment:
+      - API_URL=http://fraud-api:8000
+    volumes:
+      - ./outputs/monitoring:/app/outputs/monitoring
+    depends_on:
+      - fraud-api
+    networks:
+      - fraud-network
+
+networks:
+  fraud-network:
+    driver: bridge
